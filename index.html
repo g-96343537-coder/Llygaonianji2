@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>林连玉笔记互动测验</title>
+    <style>
+        /* CSS 样式：适合课堂投影的大字体和清晰布局 */
+        body {
+            font-family: 'Microsoft YaHei', 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f4f7f9;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #quiz-container {
+            width: 90%;
+            max-width: 1000px; /* 适应大屏幕 */
+            background-color: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #2c3e50;
+            font-size: 3em; /* 超大标题 */
+            margin-bottom: 20px;
+        }
+
+        #question-text {
+            font-size: 2.5em; /* 超大问题字体 */
+            color: #34495e;
+            margin-bottom: 40px;
+            min-height: 100px; /* 确保问题区域稳定 */
+        }
+
+        .option {
+            font-size: 2em; /* 大选项字体 */
+            padding: 20px;
+            margin: 15px 0;
+            border: 3px solid #bdc3c7;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+        }
+
+        .option:hover:not(.disabled) {
+            background-color: #ecf0f1;
+            border-color: #3498db;
+        }
+
+        /* 颜色反馈 */
+        .option.correct {
+            background-color: #2ecc71; /* 绿色 */
+            color: white;
+            border-color: #27ae60;
+        }
+
+        .option.incorrect {
+            background-color: #e74c3c; /* 红色 */
+            color: white;
+            border-color: #c0392b;
+        }
+
+        /* 按钮样式 */
+        #next-button {
+            margin-top: 30px;
+            padding: 15px 30px;
+            font-size: 1.8em;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            display: none; /* 初始隐藏 */
+        }
+
+        #next-button:hover {
+            background-color: #2980b9;
+        }
+        
+        /* 完成界面 */
+        #result-screen {
+            font-size: 3em;
+            color: #2c3e50;
+            display: none;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="quiz-container">
+        <h1>林连玉笔记互动测验 (100 题)</h1>
+        
+        <div id="result-screen">
+            <p>测验完成！</p>
+            <p>您的得分：<span id="score-display">0</span> / 100</p>
+        </div>
+
+        <div id="quiz-content">
+            <p id="question-text">问题加载中...</p>
+            <div id="options-container">
+                </div>
+            <button id="next-button" onclick="nextQuestion()">下一道题</button>
+        </div>
+    </div>
+
+    <script>
+        // 测验数据：100 道题
+        const questions = [
+            {q: "1. 林连玉的原名是下列哪一个？", options: ["林赓扬", "林采居", "林以仁", "林信群"], answer: 1},
+            {q: "2. 林连玉在多少岁时将名字改为林连玉？", options: ["19 岁", "24 岁", "30 岁", "35 岁"], answer: 2},
+            {q: "3. 林连玉的出生地是哪里？", options: ["厦门", "马六甲", "福建永春", "吉隆坡"], answer: 2},
+            {q: "4. 林连玉是哪一年毕业于厦门集美师范学校？", options: ["1920 年", "1924 年", "1925 年", "1935 年"], answer: 1},
+            {q: "5. 林连玉开始在马来半岛（吉隆坡）定居是哪一年？", options: ["1927 年", "1930 年", "1935 年", "1946 年"], answer: 2},
+            {q: "6. 林连玉被褫夺公民权的年份是？", options: ["1951 年", "1956 年", "1961 年", "1964 年"], answer: 3},
+            {q: "7. 林连玉逝世时的享年是多少岁？", options: ["74 岁", "79 岁", "84 岁", "90 岁"], answer: 2},
+            {q: "8. 林连玉被称为“九十生”，是因为他在集美毕业时达到了什么成就？", options: ["90 篇报道", "90 位学生", "每科都达到 90 分以上", "90 个奖项"], answer: 2},
+            {q: "9. 林连玉的祖父林以仁在清朝的身份是？", options: ["廪生", "天文学会会员", "贡生、老塾师", "药行学徒"], answer: 2},
+            {q: "10. 林连玉 7 岁时随谁学习《三字经》《论语》等启蒙书？", options: ["父亲", "姑父", "爷爷", "塾师"], answer: 2},
+            {q: "11. 林连玉的父亲林赓扬除了是清朝廪生，还喜爱哪一学科，并是相关学会会员？", options: ["文学与历史", "地理与生物", "数学与天文", "哲学与政治"], answer: 2},
+            {q: "12. 林连玉在随姑父学习商业时，当了多久的学徒？", options: ["1 年", "2 年", "3 年", "4 年"], answer: 2},
+            {q: "13. 林连玉于 1920 年考入集美学校师范部，当时他考取的名次是？", options: ["第 1 名", "第 3 名", "第 6 名", "第 140 多名"], answer: 2},
+            {q: "14. 林连玉在集美学校师范部攻读的科系是？", options: ["数理化系", "文史地系", "教育行政系", "工艺设计系"], answer: 1},
+            {q: "15. 林连玉于 1925-1927 年间在集美学校担任什么职位？", options: ["校长", "教务主任", "中文教员", "训导主任"], answer: 2},
+            {q: "16. 导致集美学校停办，促使林连玉来到马来亚的事件是什么？", options: ["战争爆发", "经济危机", "学校遭人破坏", "校主陈嘉庚逝世"], answer: 2},
+            {q: "17. 林连玉 1927 年南来后，第一个代课的学校位于何处？", options: ["新加坡", "东爪哇任抹埠", "霹雳安顺爱大华", "巴生"], answer: 2},
+            {q: "18. 林连玉曾在泗水的东爪哇任抹埠中华学校担任新校长多久后，因文章遭到怀疑而不得不离开？", options: ["任教满 1 年", "任教满 2 年", "任教满 3 年", "任教满 5 年"], answer: 2},
+            {q: "19. 林连玉在任抹埠中华学校任教期间，巧遇刚上任校长的同班学友是谁？", options: ["黄光铙", "庄信群", "陈嘉庚", "沈慕羽"], answer: 1},
+            {q: "20. 林连玉因文章遭哪个政府怀疑而离开任抹埠？", options: ["英国殖民政府", "日本军政府", "荷兰殖民政府", "马来亚联合邦政府"], answer: 2},
+            {q: "21. 林连玉在 1935 年应哪位老友的催促回到马来亚，并在吉隆坡尊孔学校任教？", options: ["庄信群", "黄光铙", "陈祯禄", "严元章"], answer: 1},
+            {q: "22. 林连玉在 1935 年辞去哪个学校的职务，前往吉隆坡尊孔学校任教？", options: ["巴生共和学校", "加影育华学校", "永春太平小学", "厦门大同小学"], answer: 3},
+            {q: "23. 林连玉在二战期间加入了哪个组织？", options: ["雪兰莪教育局", "马来亚抗日军", "雪兰莪医药辅助队", "吉隆坡教师公会"], answer: 2},
+            {q: "24. 二战期间，林连玉曾在瓜拉雪兰莪的而榄（Jeram）隐居，以什么为生？", options: ["耕种", "养猪", "教书", "行医"], answer: 1},
+            {q: "25. 林连玉战后投入资金复办尊孔学校，他任教至哪一年被逐出？", options: ["1951 年", "1956 年", "1961 年", "1964 年"], answer: 2},
+            {q: "26. 林连玉于 1946 年成立的组织是？", options: ["教总", "吉隆坡华校教师福利基金", "吉隆坡华校教师公会", "雪兰莪董联会"], answer: 1},
+            {q: "27. 林连玉是 1949 年成立的“吉隆坡华校教师公会”的首任什么职位？", options: ["主席", "财政", "顾问", "秘书"], answer: 3},
+            {q: "28. 吉隆坡华校教师公会在林连玉担任主席期间，主要的反对对象之一是哪份报告书？", options: ["拉萨报告书", "巴恩报告书", "拉曼达立教育报告书", "《1952 教育法令》"], answer: 1},
+            {q: "29. 林连玉推动成立教总（马来亚华校教师会总会）的年份是？", options: ["1949 年", "1951 年", "1952 年", "1953 年"], answer: 1},
+            {q: "30. 在反对《1952 教育法令》时，林连玉促成哪个机构召开全国华校董教代表大会？", options: ["教总", "雪州董联会", "马华公会", "隆华校教师公会"], answer: 1},
+            {q: "31. 当时副钦差大臣麦基里莱面告教总代表，认为华文没有资格作为教育本邦国民的教学媒介，其主要理由是什么？", options: ["华文过于复杂", "华文学校数量太少", "华文不是官方语文", "华文教师素质不高"], answer: 2},
+            {q: "32. 林连玉于 1953 年推动成立的“三大机构”指的是哪三个群体代表？", options: ["教师、校长、家长", "教师、董事、马华代表", "华社、巫社、印社代表", "中央政府、州政府、地方政府代表"], answer: 1},
+            {q: "33. 林连玉以吉隆坡教师会主席身份出任教总主席是在哪一次大会上？", options: ["教总第一届大会", "教总第二届大会", "教总第三届大会", "教总第四届大会"], answer: 2},
+            {q: "34. 1954 年，教总发表的宣言名称是？", options: ["《争取华文列为官方语文宣言》", "《华文教育永存宣言》", "《反对改方言学校为国民学校宣言》", "《各民族教育平等宣言》"], answer: 2},
+            {q: "35. 1954 年的教育白皮书规定，联合邦境内的每一所华小都得为政府开设什么班级？", options: ["巫文班", "英文班", "淡米尔文班", "科学班"], answer: 1},
+            {q: "36. 1954 年，林连玉揭示教总致力于实现的三大目标中，不包括下列哪一项？", options: ["各民族教育平等", "母语母文教育", "华语华文列为主要教学媒介", "华语华文列为官方语文"], answer: 2},
+            {q: "37. 1955 年，林连玉率领董教总代表团与东姑阿都拉曼为首的联盟代表团举行了哪次重要的会谈？", options: ["吉隆坡会谈", "马六甲会谈", "槟城会谈", "伦敦会谈"], answer: 1},
+            {q: "38. 马六甲会谈争取到联盟应允，如执政将取消哪一份教育文件？", options: ["巴恩报告书", "《1952 年教育法令》", "拉萨报告书", "拉曼达立教育报告书"], answer: 1},
+            {q: "39. 1956 年，林连玉召开公民权大会，提出的“四大要求”中，关于语文的要求是什么？", options: ["巫文列为唯一官方语文", "华文列为唯一官方语文", "巫文和华文列为官方语文", "巫、华、印文列为官方语文"], answer: 3},
+            {q: "40. 林连玉在 1956 年开斋节献词时，提出了什么重要观点？", options: ["巫人要学习华文", "非巫人要回中国", "非巫人要效忠马来亚，巫人要抱着共存共荣的思想", "巫人应享有更多权利"], answer: 2},
+            {q: "41. 林连玉在 1956 年 9 月 9 日与哪个组织的联合大会中发表共同宣言，要求把华、印文也列为官方语文？", options: ["马华公会", "教总", "雪兰莪印校教师联合会", "董联会"], answer: 2},
+            {q: "42. 林连玉领导教总反对拉萨报告书中的哪一项内容，并成功争取到不列入教育法令？", options: ["华文教师薪金", "华校的改制", "以国语为所有学校的主要教学媒介的“最后目标”", "华校校地的拥有权"], answer: 2},
+            {q: "43. 林连玉利用政府的哪一项“运动”，动员华人家长把子女送进华校，奠定华文教育永存的基础？", options: ["扫盲运动", "火炬运动", "新村运动", "独立运动"], answer: 1},
+            {q: "44. 林连玉领导教总与哪位博士连手，参加教育部课程纲要及时间表委员会，以确保没有不利于华校的措施？", options: ["陈祯禄", "沈慕羽", "郑良树", "严元章"], answer: 3},
+            {q: "45. 林连玉在 1955-1956 年间领导教总的成就中，不包括下列哪一项？", options: ["成功争取华文中学全面改制", "成功解决超龄生问题", "反对华文中学改制的廿二条件", "号召华社捐献教总基金，建立教总大厦"], answer: 0},
+            {q: "46. 1959 年，吉隆坡大会通过的“教育总要求”中，核心内容是？", options: ["统一全国教育制度", "各民族教育均以母语母文为主要媒介，且一律平等", "取消所有方言学校", "华文列为唯一的官方媒介"], answer: 1},
+            {q: "47. 1960 年，政府公布的哪一份教育报告书规定华文中学必须改制成为英文中学，否则取消津贴？", options: ["巴恩报告书", "拉萨报告书", "拉曼达立教育报告书", "葛里斯报告书"], answer: 2},
+            {q: "48. 面对华文中学改制威胁，林连玉号召华社起来开办什么学校？", options: ["独立华文中学", "国民中学", "国际学校", "职业学校"], answer: 0},
+            {q: "49. 林连玉因被指控煽动种族情绪，展开法律斗争共持续了多少年？", options: ["1 年", "2 年", "3 年", "5 年"], answer: 2},
+            {q: "50. 林连玉公民权官司的最终上诉地点是哪里？", options: ["马六甲", "新加坡", "吉隆坡最高法院", "伦敦"], answer: 3},
+            {q: "51. 在 1964 年公民权正式被取消后，林连玉对记者表示的信念是？", options: ["准备回中国", "为华文教育而牺牲，永不后悔", "继续上诉到国际法庭", "退出教育界"], answer: 1},
+            {q: "52. 1956 年林连玉出席槟城筹募教总基金慰劳大会时，当时的盛况被形容为？", options: ["门可罗雀", "万人空巷", "鸦雀无声", "万马奔腾"], answer: 1},
+            {q: "53. 林连玉给一群青年讲述当年斗争经过的录音，后来被整理成文，称为？", options: ["《风雨十八年》", "《华文教育呼吁录》", "《林连玉录音稿》", "《告别教总同仁》"], answer: 2},
+            {q: "54. 林连玉于 1985 年逝世时，被马来西亚华人社会誉为什么？", options: ["民族英雄", "华教导师", "族魂", "华教之父"], answer: 2},
+            {q: "55. 林连玉逝世时，哪个机构打破了 60 年的惯例，将大厅辟为灵堂？", options: ["吉隆坡尊孔学校", "教总大厦", "雪兰莪中华大会堂", "林连玉基金"], answer: 2},
+            {q: "56. 林连玉基金是在林连玉逝世的哪一年成立？", options: ["1984 年", "1985 年", "1986 年", "1987 年"], answer: 1},
+            {q: "57. 林连玉基金委员会的首任主席是谁？", options: ["陈祯禄", "严元章", "沈慕羽", "郑良树"], answer: 2},
+            {q: "58. 林连玉的忌日（12 月 18 日）是在哪一年被定为“华教节”？", options: ["1985 年", "1986 年", "1987 年", "1990 年"], answer: 2},
+            {q: "59. 下列哪一本是林连玉先生的回忆录遗著？", options: ["《连玉诗存》", "《华文教育呼吁录》", "《风雨十八年》", "《吴钩集》"], answer: 2},
+            {q: "60. 哪一本是林连玉的诗集遗著？", options: ["《杂锦集》", "《姜桂集》", "《林梁公案》", "《连玉诗存》"], answer: 3},
+            {q: "61. 林连玉纪念馆和墓园是哪个节日的公祭地？", options: ["教师节", "独立日", "华教节", "公民权日"], answer: 2},
+            {q: "62. “我们的文化，就是我们民族的灵魂，我们的教育机关，就是我们民族的文化堡垒。”这句话是林连玉在哪篇宣言中提出的？", options: ["《告别教总同仁》", "《反对改方言学校为国民学校宣言》", "《教总纪念第一届华文教育节宣言》", "《教育总要求》"], answer: 2},
+            {q: "63. 林连玉在 1956 年《马来前锋报》开斋节献词中指出“顶重要的工作，就是心理上的建设。第一要培养什么观念？”", options: ["奋斗不懈", "共存共荣", "民族自强", "华教万岁"], answer: 1},
+            {q: "64. “华文中学是华人文化的堡垒。”这句话是林连玉在哪份文件中提出的？", options: ["《风雨十八年》", "《教总纪念第一届华文教育节宣言》", "《董教总致各华文中学函》", "《林连玉公民权案》"], answer: 2},
+            {q: "65. 林连玉认为在多元民族的国家中，一切协和、友爱、和平、合作必须建筑在哪个基础上？", options: ["共同语言", "共同信仰", "平等", "经济发展"], answer: 2},
+            {q: "66. “平等的权利重于生命，不平等毋宁死。”这句话表达了林连玉对什么斗争的决心？", options: ["争取教育津贴", "争取公民权与民族平等", "反对日军侵略", "维护尊孔中学"], answer: 1},
+            {q: "67. “对付破坏最好的答复就是什么？”", options: ["斗争", "示威", "建设", "忍耐"], answer: 2},
+            {q: "68. 郑良树博士曾评价林连玉，如撰写大马华族史，会把林连玉列入哪一篇？", options: ["历史篇", "文化篇", "族魂篇", "世家第一篇"], answer: 3},
+            {q: "69. 沈慕羽评价林连玉为华教赴汤蹈火，应居“第一功”，并用哪个词语形容他参与的程度？", options: ["鞠躬尽瘁", "义无反顾", "无役不与", "族魂永存"], answer: 2},
+            {q: "70. 林连玉南来马来亚任教的其中一个原因是什么？", options: ["在中国教职竞争激烈", "在报章发表文章受荷兰政府怀疑", "受到陈嘉庚的邀请", "逃避日军战乱"], answer: 1},
+            {q: "71. 林连玉的家庭排行是第几？", options: ["老大", "老二", "老三", "老幺"], answer: 1},
+            {q: "72. 林连玉的家庭结构中，除了 3 个儿子，还有 1 个什么？", options: ["侄子", "外甥女", "养女", "媳妇"], answer: 2},
+            {q: "73. 林连玉在集美学校毕业的成绩是“破记录的成绩”，除了每科 90 分以上，还表明了他什么特质？", options: ["善于交际", "学业优秀", "身体健壮", "商业头脑"], answer: 1},
+            {q: "74. 林连玉在 1927 年赴新加坡见陈嘉庚，目的是什么？", options: ["争取校长职位", "说服他复办集美学校", "讨论南洋教育发展", "寻求政治庇护"], answer: 1},
+            {q: "75. 下列哪个学校，林连玉曾担任教务主任？", options: ["巴生共和学校", "东爪哇任抹埠中华学校", "吉隆坡尊孔学校", "加影育华学校"], answer: 3},
+            {q: "76. 林连玉在尊孔学校担任过教员和什么职务？", options: ["董事长", "校长", "董事部秘书", "训导主任"], answer: 1},
+            {q: "77. 林连玉在二战期间离开教育界是由于什么事件爆发？", options: ["欧战", "太平洋战争", "中日战争", "印尼独立战争"], answer: 1},
+            {q: "78. 战后林连玉复办尊孔学校，体现了他对教育的什么精神？", options: ["妥协", "逃避", "坚持与奉献", "功利"], answer: 2},
+            {q: "79. 1949 年，吉隆坡华校教师公会成立，主要目的是为了争取什么？", options: ["政治权利", "教师福利与地位", "学校建设基金", "华校改制"], answer: 1},
+            {q: "80. 1952 年，教总参与了哪一项为期 4 年的教育计划？", options: ["兴建教总大厦", "独立中学师资培训", "改编华校教科书", "华校行政电脑化"], answer: 2},
+            {q: "81. 林连玉在 1952 年谒见副钦差大臣麦基里莱的主要目的是什么？", options: ["争取华校津贴", "力争华教地位", "讨论公民权问题", "申请复办尊孔"], answer: 1},
+            {q: "82. 1953 年“三大机构”的成立，得到了哪位马华公会会长的支持？", options: ["陈修信", "陈祯禄爵士", "林苍祐", "李三路"], answer: 1},
+            {q: "83. 1954 年教育白皮书规定华小开设英文班，这被林连玉视为什么手段？", options: ["提高华小水平", "国际化教育", "蚕食而使华校变质", "培养双语人才"], answer: 2},
+            {q: "84. 1956 年公民权大会提出的“四大要求”中，关于居留期限的申请条件是居留满多少年可申请？", options: ["2 年", "3 年", "5 年", "10 年"], answer: 2},
+            {q: "85. 林连玉号召华社捐献教总基金，建立教总大厦的目的是什么？", options: ["既为维护华文教育的枢纽，也为教总解决了活动经费来源问题", "作为教师的养老院", "建立新的独立中学", "充当林连玉的住所"], answer: 0},
+            {q: "86. “教育总要求”中关于“各民族学校教育一律平等”的理念，体现了林连玉什么核心思想？", options: ["争取民族平等", "统一教育", "华人优先", "个人自由"], answer: 0},
+            {q: "87. 1960 年拉曼达立教育报告书规定，华文中学如果不改制成为英文中学，将面临什么后果？", options: ["被关闭", "取消津贴", "校长被革职", "教师被遣散"], answer: 1},
+            {q: "88. 林连玉的公民权斗争失败后，他从哪一年起一直失去公民身份直至逝世？", options: ["1960 年", "1964 年", "1970 年", "1985 年"], answer: 1},
+            {q: "89. 林连玉的遗著《华文教育呼吁录》属于哪一类著作？", options: ["回忆录", "诗集", "杂文集", "言论集"], answer: 3},
+            {q: "90. 林连玉的遗著《吴钩集》《杂锦集》《姜桂集》属于哪一类著作？", options: ["诗集", "言论集", "杂文集", "论争集"], answer: 2},
+            {q: "91. 林连玉的论争集遗著包括了下列哪两本？", options: ["《风雨十八年》和《吴钩集》", "《华文教育呼吁录》和《连玉诗存》", "《林梁公案》和《林连玉公民权案》", "《姜桂集》和《杂锦集》"], answer: 2},
+            {q: "92. 根据语录，“我们的文化，就是我们民族的灵魂”，这表明林连玉将文化与什么联系起来？", options: ["政治", "民族存亡", "经济", "科技"], answer: 1},
+            {q: "93. “顶重要的工作，就是心理上的建设”，这里的“心理建设”主要是指培养什么观念？", options: ["个人成就", "批判精神", "共存共荣", "效忠他国"], answer: 2},
+            {q: "94. 林连玉认为“对付破坏最好的答复就是建设”，这里的“建设”主要指的是什么？", options: ["建立新的政府", "维护和发展华文教育", "个人财富积累", "城市基础建设"], answer: 1},
+            {q: "95. 1961 年，林连玉认为华文中学改制威胁到华人的哪个“堡垒”？", options: ["政治", "经济", "文化", "军事"], answer: 2},
+            {q: "96. 林连玉的“平等的权利重于生命”强调了在多元社会中，各民族之间应该享有怎样的待遇？", options: ["优待", "公正和无歧视", "绝对统一", "优先权"], answer: 1},
+            {q: "97. 林连玉争取华教地位的斗争，持续了多久？", options: ["5 年", "8 年", "十多年", "超过 30 年"], answer: 2},
+            {q: "98. 林连玉在哪个年龄段开始随父亲学习《春秋》《左传》，兼习算术、代数？", options: ["7 岁前", "7-15 岁之间", "16 岁前（爷爷去世后）", "16 岁后"], answer: 2},
+            {q: "99. 1956 年公民权大会提出的“四大要求”中，要求什么人“出生即为公民”？", options: ["巫裔", "永久居民", "出生在马来亚的居民", "拥有教育文凭者"], answer: 2},
+            {q: "100. 林连玉在 1961 年被逐出尊孔学校，与他哪一行动有直接关联？", options: ["成立教师公会", "反对华文中学改制", "撰写《风雨十八年》", "争取公民权"], answer: 1}
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+        
+        const questionTextElement = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextButton = document.getElementById('next-button');
+        const quizContent = document.getElementById('quiz-content');
+        const resultScreen = document.getElementById('result-screen');
+        const scoreDisplay = document.getElementById('score-display');
+
+        // 加载当前问题
+        function loadQuestion() {
+            answered = false;
+            nextButton.style.display = 'none';
+            optionsContainer.innerHTML = ''; // 清空旧选项
+
+            if (currentQuestionIndex >= questions.length) {
+                showResults();
+                return;
+            }
+
+            const currentQ = questions[currentQuestionIndex];
+            questionTextElement.textContent = currentQ.q;
+
+            // 动态创建选项
+            currentQ.options.forEach((optionText, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.classList.add('option');
+                optionDiv.textContent = `${['A', 'B', 'C', 'D'][index]}. ${optionText}`;
+                optionDiv.onclick = () => checkAnswer(index, currentQ.answer, optionDiv);
+                optionsContainer.appendChild(optionDiv);
+            });
+        }
+
+        // 检查答案逻辑
+        function checkAnswer(selectedIndex, correctAnswerIndex, selectedOptionDiv) {
+            if (answered) return; // 防止重复点击
+
+            answered = true;
+            nextButton.style.display = 'block'; // 显示下一题按钮
+
+            const allOptions = optionsContainer.querySelectorAll('.option');
+            
+            // 标记正确答案
+            allOptions[correctAnswerIndex].classList.add('correct');
+
+            if (selectedIndex === correctAnswerIndex) {
+                // 答案正确，分数增加
+                score++;
+            } else {
+                // 答案错误，标记错误选项
+                selectedOptionDiv.classList.add('incorrect');
+            }
+
+            // 禁用所有选项的点击
+            allOptions.forEach(option => {
+                option.onclick = null;
+                option.classList.add('disabled');
+            });
+        }
+
+        // 进入下一题
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        // 显示结果
+        function showResults() {
+            quizContent.style.display = 'none';
+            resultScreen.style.display = 'block';
+            scoreDisplay.textContent = score;
+        }
+
+        // 初始化测验
+        window.onload = loadQuestion;
+    </script>
+
+</body>
+</html>
